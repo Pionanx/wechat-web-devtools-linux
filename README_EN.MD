@@ -62,6 +62,7 @@ The `bin` directory contains the `wechat-devtools-cli` script, which is the Linu
 2. You can find pre-built packages in this project's [Release](https://github.com/msojocs/wechat-web-devtools-linux/releases).
    If the Release version has issues, try the [Continuous](https://github.com/msojocs/wechat-web-devtools-linux/releases/tag/continuous) version, which is built from the latest master branch commits and fixes bugs promptly, but may introduce new ones.
 3. You can [build it yourself](#building-yourself)
+4. You can also use [Nix](#nix)
 
 # Online Installation
 
@@ -119,6 +120,63 @@ The `node.versions` entries in `conf/config.json` specify the target ABI version
     ```
 
 After that, you can launch WeChat DevTools by clicking the application icon or running `bin/wechat-devtools` from the command line.
+
+# Nix
+
+This repository provides a Nix Flake that packages the released Linux WeChat DevTools (currently `x86_64-linux`, version `2.02.2612010-1`). The package includes desktop icons, a `.desktop` file, and the `wechat-devtools`, `wechat-devtools-cli`, and `wechatide` commands.
+
+## Run / Install
+
+From the repository directory:
+
+```bash
+nix run .
+```
+
+Or install it into your user profile:
+
+```bash
+nix profile install .#wechat-devtools
+```
+
+The CLI tools can also be run directly:
+
+```bash
+nix run .#wechat-devtools-cli -- --help
+nix run .#wechatide -- --help
+```
+
+## Use with NixOS
+
+Add this repository as a flake input and import the NixOS module:
+
+```nix
+{
+  inputs.wechat-devtools.url = "path:/path/to/wechat-web-devtools-linux";
+
+  outputs = { nixpkgs, wechat-devtools, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        wechat-devtools.nixosModules.default
+        {
+          programs.wechat-devtools.enable = true;
+        }
+      ];
+    };
+  };
+}
+```
+
+Or use the overlay:
+
+```nix
+nixpkgs.overlays = [ inputs.wechat-devtools.overlays.default ];
+environment.systemPackages = [ pkgs.wechat-devtools ];
+```
+
+Home Manager users can import `homeManagerModules.default` and set `programs.wechat-devtools.enable = true;`.
+
+> WeChat DevTools is unfree software. When using the overlay, set `nixpkgs.config.allowUnfree = true;` in your Nix configuration. The flake's own `packages` output already allows unfree packages, so `nix run .` works directly.
 
 # Differences from Other Linux WeChat DevTools Versions
 

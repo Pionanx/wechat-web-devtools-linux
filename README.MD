@@ -68,6 +68,7 @@
 2. 可以在本项目的[Release](https://github.com/msojocs/wechat-web-devtools-linux/releases)中，寻找已经构筑好了的软件包，下载使用。
 如果`Release`版本存在问题，可以尝试[Continuous](https://github.com/msojocs/wechat-web-devtools-linux/releases/tag/continuous)版本，这是基于`master`分支的最新提交构建的，会及时修复一些 bug，但也可能会带来新的 bug。
 3. 你可以 [自行构建](#自行构建)
+4. 也可以使用 [Nix](#nix)
 
 # 在线安装
 
@@ -125,6 +126,63 @@
     ```
 
 之后即可通过点击应用图标启动微信开发者工具，也可以运行 `bin/wechat-devtools` 通过命令行启动
+
+# Nix
+
+本仓库提供 Nix Flake，可将已发布的 Linux 版微信开发者工具打包为 Nix 软件包（当前支持 `x86_64-linux`，版本 `2.02.2612010-1`）。包内包含桌面图标、`.desktop` 文件以及 `wechat-devtools`、`wechat-devtools-cli`、`wechatide` 三个命令。
+
+## 直接运行 / 安装
+
+在仓库目录中执行：
+
+```bash
+nix run .
+```
+
+或安装到用户 profile：
+
+```bash
+nix profile install .#wechat-devtools
+```
+
+也可以单独运行 CLI：
+
+```bash
+nix run .#wechat-devtools-cli -- --help
+nix run .#wechatide -- --help
+```
+
+## 在 NixOS 配置中使用
+
+在 `flake.nix` 中添加本仓库作为输入，并导入 NixOS 模块：
+
+```nix
+{
+  inputs.wechat-devtools.url = "path:/path/to/wechat-web-devtools-linux";
+
+  outputs = { nixpkgs, wechat-devtools, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        wechat-devtools.nixosModules.default
+        {
+          programs.wechat-devtools.enable = true;
+        }
+      ];
+    };
+  };
+}
+```
+
+也可以使用 overlay：
+
+```nix
+nixpkgs.overlays = [ inputs.wechat-devtools.overlays.default ];
+environment.systemPackages = [ pkgs.wechat-devtools ];
+```
+
+Home Manager 用户可导入 `homeManagerModules.default`，然后设置 `programs.wechat-devtools.enable = true;`。
+
+> 微信开发者工具为非自由软件，使用 overlay 时需要在 Nix 配置中设置 `nixpkgs.config.allowUnfree = true;`。Flake 自身的 `packages` 输出已允许 unfree，因此 `nix run .` 可直接运行。
 
 # 与其他Linux下的微信开发者工具版本区别
 
